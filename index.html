@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b14">
+<title>EPIC ROCKET AI</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#090b14;--panel:rgba(255,255,255,.075);--line:rgba(255,255,255,.13);--muted:#a6abc0;--accent:#a78bfa;--green:#5eead4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#302052 0,transparent 35%),radial-gradient(circle at 90% 30%,#123c48 0,transparent 30%),var(--bg);color:#f7f7ff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+main{max-width:980px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.brand{font-weight:800;letter-spacing:.5px;font-size:20px}.sub,.muted{color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--green);font-size:12px;background:#ffffff09}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(18px);border-radius:20px;padding:18px;box-shadow:0 12px 40px #0003}.hero{grid-column:span 12}.half{grid-column:span 6}.third{grid-column:span 4}.wide{grid-column:span 8}
+.kicker{font-size:12px;color:var(--muted)}.big{font-size:40px;font-weight:800;margin:8px 0;color:var(--green)}h2{font-size:16px;margin:0 0 14px}input,button{font:inherit;border-radius:12px;border:1px solid var(--line);padding:12px;background:#090d1b;color:white}input{width:100%;margin:7px 0 10px}button{cursor:pointer;background:linear-gradient(120deg,#7654d8,#3c9b9b);border:0;font-weight:700}button.secondary{background:#ffffff12;border:1px solid var(--line)}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.stats{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #ffffff12}.history{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:8px 10px;border-radius:10px;background:#ffffff12;border:1px solid var(--line);font-size:13px}.chip.low{color:#fda4af}.chip.high{color:var(--green)}.bar{height:9px;background:#ffffff15;border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#9b7cf5,#5eead4)}.notice{font-size:11px;line-height:1.8;color:var(--muted)}canvas{width:100%;height:160px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:right;padding:9px;border-bottom:1px solid #ffffff12}@media(max-width:680px){.half,.third,.wide{grid-column:span 12}.big{font-size:34px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="brand">🚀 EPIC ROCKET AI</div><div class="sub">میز تحلیل آماری Rocket</div></div><div class="pill" id="status">● آماده</div></header>
+<section class="grid">
+<div class="card hero"><div class="kicker">ضریب پیشنهادی آزمایشی مدل</div><div class="big" id="suggestion">—</div><div class="muted" id="basis">برای محاسبه، چند نتیجه ثبت کن</div><p class="notice">این مقدار صرفاً خلاصه‌ای آماری از داده‌های قبلی است و پیش‌بینی نتیجه‌ی بعدی یا توصیه‌ی شرط‌بندی نیست.</p></div>
+<div class="card half"><h2>ثبت نتیجه‌ی دور</h2><label class="muted" for="mult">ضریب نهایی</label><input id="mult" type="number" min="1" step="0.01" placeholder="مثلاً 2.35"><div class="row"><button id="add">ثبت ضریب</button><button class="secondary" id="refresh">به‌روزرسانی</button></div><p class="notice">برای ورود زنده، فقط منبع داده‌ی رسمی و مجاز را به API متصل کن.</p></div>
+<div class="card half"><h2>آمار کلی</h2><div class="stats"><span class="muted">تعداد دورها</span><b id="count">۰</b></div><div class="stats"><span class="muted">میانگین</span><b id="avg">—</b></div><div class="stats"><span class="muted">میانه</span><b id="median">—</b></div><div class="stats"><span class="muted">بیشترین ضریب</span><b id="max">—</b></div></div>
+<div class="card wide"><h2>روند ضرایب اخیر</h2><canvas id="chart" width="700" height="180"></canvas></div>
+<div class="card third"><h2>توزیع آماری</h2><div id="distribution"></div></div>
+<div class="card hero"><div class="row"><h2>تاریخچه دورها</h2><button class="secondary" id="csv">خروجی CSV</button></div><div class="history" id="history"></div><p class="notice" id="empty">هنوز داده‌ای ثبت نشده است.</p></div>
+<div class="card hero"><h2>گزارش مدل</h2><div id="report" class="muted">پس از ثبت داده‌ها، گزارش آماری اینجا نمایش داده می‌شود.</div></div>
+</section>
+<p class="notice" style="text-align:center;margin:20px 0">EPIC ROCKET AI · تحلیل آماری و شبیه‌سازی · بدون اتصال به موجودی یا ثبت شرط واقعی</p>
+</main>
+<script>
+const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+let rounds=[];
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toFixed(2)+'x';
+async function load(){
+  $('status').textContent='● در حال همگام‌سازی';
+  try{
+    const r=await fetch('/api/rounds?limit=250');
+    if(!r.ok) throw new Error('api');
+    rounds=await r.json(); $('status').textContent='● متصل به پایگاه داده';
+  }catch(e){rounds=JSON.parse(localStorage.getItem('rocket_rounds')||'[]');$('status').textContent='● حالت محلی';}
+  render();
+}
+function saveLocal(){localStorage.setItem('rocket_rounds',JSON.stringify(rounds));}
+async function addRound(){
+ const v=Number($('mult').value); if(!Number.isFinite(v)||v<1){alert('ضریب باید حداقل ۱ باشد');return;}
+ try{
+  const r=await fetch('/api/round',{method:'POST',headers:{'content-type':'application/json','Authorization':'Bearer '+(localStorage.getItem('ingest_token')||'')},body:JSON.stringify({multiplier:v,source:'manual'})});
+  if(r.ok){$('mult').value='';await load();return;}
+ }catch(e){}
+ rounds.unshift({multiplier:v,created_at:new Date().toISOString(),source:'manual'});saveLocal();$('mult').value='';render();
+}
+function median(a){const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.floor((b.length-1)/2)]:0}
+function render(){
+ const vals=rounds.map(x=>Number(x.multiplier)).filter(x=>x>=1&&Number.isFinite(x));
+ const n=vals.length,avg=n?vals.reduce((a,b)=>a+b,0)/n:0,med=median(vals);
+ $('count').textContent=n.toLocaleString('fa-IR');$('avg').textContent=n?fmt(avg):'—';$('median').textContent=n?fmt(med):'—';$('max').textContent=n?fmt(Math.max(...vals)):'—';
+ // Robust descriptive reference point: median of recent values, rounded to 0.05.
+ const recent=vals.slice(0,Math.min(30,n));const target=recent.length?Math.max(1,Math.round(median(recent)*20)/20):0;
+ $('suggestion').textContent=target?fmt(target):'—';
+ $('basis').textContent=n?`مرجع آماری از میانه‌ی ${recent.length} دور اخیر؛ نه پیش‌بینی دور بعد`:'برای محاسبه، چند نتیجه ثبت کن';
+ $('history').innerHTML=rounds.slice(0,100).map(x=>`<span class="chip ${x.multiplier>=2?'high':'low'}">${fmt(x.multiplier)}</span>`).join('');
+ $('empty').style.display=n?'none':'block';
+ const buckets=[{t:'۱ تا ۱.۴۹',f:x=>x<1.5},{t:'۱.۵ تا ۱.۹۹',f:x=>x>=1.5&&x<2},{t:'۲ تا ۴.۹۹',f:x=>x>=2&&x<5},{t:'۵ تا ۹.۹۹',f:x=>x>=5&&x<10},{t:'۱۰ به بالا',f:x=>x>=10}];
+ $('distribution').innerHTML=buckets.map(b=>{let c=vals.filter(b.f).length,p=n?c/n*100:0;return `<p class="muted">${b.t} · ${c}</p><div class="bar"><i style="width:${p}%"></i></div>`}).join('');
+ $('report').textContent=n?`در ${n} دور ثبت‌شده، میانگین ${fmt(avg)} و میانه ${fmt(med)} است. ${vals.filter(x=>x<2).length} دور زیر ۲ و ${vals.filter(x=>x>=2).length} دور برابر یا بالاتر از ۲ ثبت شده‌اند. این آمار فقط گذشته را توصیف می‌کند؛ در بازی مستقل، برای نتیجه‌ی بعدی مزیت قابل اتکایی ایجاد نمی‌کند.`:'داده‌ای برای تحلیل وجود ندارد.';
+ draw(vals.slice(0,40).reverse());
+}
+function draw(v){const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(255,255,255,.12)';for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,h*i/4);ctx.lineTo(w,h*i/4);ctx.stroke()}if(v.length<2)return;const max=Math.max(3,...v);ctx.strokeStyle='#5eead4';ctx.lineWidth=3;ctx.beginPath();v.forEach((x,i)=>{const px=i*w/(v.length-1),py=h-12-(x/max)*(h-24);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();}
+$('add').onclick=addRound;$('refresh').onclick=load;
+$('csv').onclick=()=>{const rows=[['multiplier','created_at','source'],...rounds.map(x=>[x.multiplier,x.created_at||'',x.source||''])];const csv=rows.map(r=>r.join(',')).join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='epic-rocket-history.csv';a.click();URL.revokeObjectURL(a.href)};
+load();
+</script></body></html>
